@@ -15,6 +15,7 @@ button{background:#f2b632;color:#000;font-weight:600}
 #show{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#000}
 #show div{position:absolute;top:0;left:0;right:0;bottom:0;background:center/contain no-repeat;opacity:0;-webkit-transition:opacity 1s;transition:opacity 1s}
 #show video{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#000}
+#ende{position:absolute;top:20px;right:20px;width:48px;margin:0;background:rgba(0,0,0,.4);color:#fff}
 </style>
 </head>
 <body>
@@ -27,9 +28,9 @@ button{background:#f2b632;color:#000;font-weight:600}
   <button id="start">Diaschau starten</button>
   <p id="status"></p>
 </div>
-<div id="show"><div></div><div></div><video muted autoplay loop playsinline webkit-playsinline></video></div>
+<div id="show"><div></div><div></div><video muted autoplay loop playsinline webkit-playsinline></video><button id="ende">✕</button></div>
 <script>
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx4pbiFq-K3DH4Z_6yp3ee2uMcRR7XlURqOfhtU2lIKwBUFRV82K51HXXqEBs6nTxZ6xA/exec';
+var SCRIPT_URL = 'HIER_DEINE_APPS_SCRIPT_URL';
 
 var fotos = [], nr = 0, ebene = 0, timer = null, neuLaden = null;
 function el(id) { return document.getElementById(id); }
@@ -144,6 +145,7 @@ function weiter() {
 }
 
 el('start').onclick = function () {
+  video.load();
   localStorage.setItem('link', el('link').value);
   localStorage.setItem('dauer', el('dauer').value);
   localStorage.setItem('folge', el('folge').value);
@@ -160,6 +162,11 @@ el('start').onclick = function () {
 };
 
 el('show').onclick = function () {
+  if (video.getAttribute('src') && video.paused) video.play();
+};
+
+el('ende').onclick = function (e) {
+  e.stopPropagation();
   clearTimeout(timer);
   clearInterval(neuLaden);
   videoStoppen();
