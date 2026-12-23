@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="referrer" content="no-referrer">
+<title>Diaschau</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,sans-serif}
+#setup{max-width:480px;margin:0 auto;padding:60px 20px}
+input,select,button{box-sizing:border-box;width:100%;font-size:18px;padding:12px;margin:6px 0 16px;border-radius:8px;border:0}
+button{background:#f2b632;color:#000;font-weight:600}
+#show{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#000}
+#show div{position:absolute;top:0;left:0;right:0;bottom:0;background:center/contain no-repeat;opacity:0;-webkit-transition:opacity 1s;transition:opacity 1s}
+</style>
+</head>
+<body>
+<div id="setup">
+  <h1>Diaschau</h1>
+  <label>Link zum Album<input id="link" type="url" placeholder="https://photos.app.goo.gl/..."></label>
+  <label>Sekunden pro Foto<select id="dauer"><option>5</option><option selected>10</option><option>30</option><option>60</option></select></label>
+  <label>Reihenfolge<select id="folge"><option value="0">Wie im Album</option><option value="1">Zufällig</option></select></label>
+  <button id="start">Diaschau starten</button>
+  <p id="status"></p>
+</div>
+<div id="show"><div></div><div></div></div>
+<script>
+var SCRIPT_URL = 'HIER_DEINE_APPS_SCRIPT_URL';
+
+var fotos = [], nr = 0, ebene = 0, timer = null, neuLaden = null;
+function el(id) { return document.getElementById(id); }
+var bilder = el('show').getElementsByTagName('div');
+
+el('link').value = localStorage.getItem('link') || '';
+el('dauer').value = localStorage.getItem('dauer') || '10';
+el('folge').value = localStorage.getItem('folge') || '0';
+
+function laden(fertig) {
+  var s = document.createElement('script');
+  window.cb = function (a) {
+    document.body.removeChild(s);
+    if (a.fehler || !a.fotos.length) {
+      el('status').textContent = a.fehler || 'Keine Fotos gefunden. Ist das Album per Link freigegeben?';
+      return;
+    }
+    fertig(a.fotos);
+  };
+  s.onerror = function () { el('status').textContent = 'Keine Verbindung. Prüfe die Script-Adresse und das WLAN.'; };
+  s.src = SCRIPT_URL + '?callback=cb&url=' + encodeURIComponent(el('link').value) + '&t=' + Date.now();
+  document.body.appendChild(s);
+}
+
+function mischen(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1)), t = a[i];
+    a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function uebernehmen(liste) {
+  fotos = el('folge').value === '1' ? mischen(liste) : liste;
+}
+
+function weiter() {
+  clearTimeout(timer);
+  var url = fotos[nr % fotos.length] + '=w2048-h1536';
+  var img = new Image();
+  img.onload = function () {
+    ebene = 1 - ebene;
+    bilder[ebene].style.backgroundImage = 'url("' + url + '")';
+    bilder[ebene].style.opacity = 1;
+    bilder[1 - ebene].style.opacity = 0;
+    nr++;
+    timer = setTimeout(weiter, el('dauer').value * 1000);
+  };
+  img.onerror = function () { nr++; timer = setTimeout(weiter, 2000); };
+  img.src = url;
+}
+
+el('start').onclick = function () {
+  localStorage.setItem('link', el('link').value);
+  localStorage.setItem('dauer', el('dauer').value);
+  localStorage.setItem('folge', el('folge').value);
+  el('status').textContent = 'Lade Fotos …';
+  laden(function (liste) {
+    uebernehmen(liste);
+    nr = 0;
+    el('setup').style.display = 'none';
+    el('show').style.display = 'block';
+    weiter();
+    neuLaden = setInterval(function () { laden(uebernehmen); }, 3600000);
+  });
+};
+
+el('show').onclick = function () {
+  clearTimeout(timer);
+  clearInterval(neuLaden);
+  el('show').style.display = 'none';
+  el('setup').style.display = 'block';
+  el('status').textContent = '';
+};
+</script>
+</body>
+</html>
