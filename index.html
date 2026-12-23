@@ -19,6 +19,7 @@ button{background:#f2b632;color:#000;font-weight:600}
 <body>
 <div id="setup">
   <h1>Diaschau</h1>
+  <div id="liste"></div>
   <label>Link zum Album<input id="link" type="url" placeholder="https://photos.app.goo.gl/..."></label>
   <label>Sekunden pro Foto<select id="dauer"><option>5</option><option selected>10</option><option>30</option><option>60</option></select></label>
   <label>Reihenfolge<select id="folge"><option value="0">Wie im Album</option><option value="1">Zufällig</option></select></label>
@@ -27,13 +28,39 @@ button{background:#f2b632;color:#000;font-weight:600}
 </div>
 <div id="show"><div></div><div></div></div>
 <script>
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx4pbiFq-K3DH4Z_6yp3ee2uMcRR7XlURqOfhtU2lIKwBUFRV82K51HXXqEBs6nTxZ6xA/exec';
+var SCRIPT_URL = 'HIER_DEINE_APPS_SCRIPT_URL';
 
 var fotos = [], nr = 0, ebene = 0, timer = null, neuLaden = null;
 function el(id) { return document.getElementById(id); }
 var bilder = el('show').getElementsByTagName('div');
 
 el('link').value = localStorage.getItem('link') || '';
+
+function alben() { return JSON.parse(localStorage.getItem('alben') || '[]'); }
+function speichern(a) { localStorage.setItem('alben', JSON.stringify(a)); zeigen(); }
+function knopf(box, text, breite, klick) {
+  var b = document.createElement('button');
+  b.textContent = text;
+  b.style.width = breite;
+  b.onclick = klick;
+  box.appendChild(b);
+}
+function zeigen() {
+  el('liste').innerHTML = '';
+  alben().forEach(function (album, i) {
+    knopf(el('liste'), album.name, '80%', function () { el('link').value = album.link; el('start').onclick(); });
+    knopf(el('liste'), '✕', '20%', function () {
+      if (confirm('„' + album.name + '“ entfernen?')) { var a = alben(); a.splice(i, 1); speichern(a); }
+    });
+  });
+}
+function merken(link) {
+  var a = alben();
+  if (a.some(function (x) { return x.link === link; })) return;
+  a.push({ link: link, name: prompt('Name für dieses Album:') || 'Album ' + (a.length + 1) });
+  speichern(a);
+}
+zeigen();
 el('dauer').value = localStorage.getItem('dauer') || '10';
 el('folge').value = localStorage.getItem('folge') || '0';
 
@@ -86,6 +113,7 @@ el('start').onclick = function () {
   localStorage.setItem('folge', el('folge').value);
   el('status').textContent = 'Lade Fotos …';
   laden(function (liste) {
+    merken(el('link').value);
     uebernehmen(liste);
     nr = 0;
     el('setup').style.display = 'none';
